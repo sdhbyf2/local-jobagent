@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { applicationValue } from "../scripts/playwright-apply.mjs";
 import { classifyEmailOutcome, detectActionNeeded } from "../scripts/gmail-sync.mjs";
 import { buildMimeEmail } from "../scripts/email-apply.mjs";
-import { daysSince, pickAnswerForQuestion, buildCalendarEventsIcs, classifyHiringSource, resolveDataDir } from "../scripts/copilot-helpers.mjs";
+import { APPLIED_STATUSES, daysSince, normalizeCompany, pickAnswerForQuestion, buildCalendarEventsIcs, classifyHiringSource, resolveDataDir } from "../scripts/copilot-helpers.mjs";
 import { parseReedNextData, parseNhsJobsHtml, parseRssOrAtom, extractUkCity, isUkSearch } from "../scripts/discover.mjs";
 import { runDoctor } from "../scripts/doctor.mjs";
 import {
@@ -204,10 +204,38 @@ test("classifies closed and on-hold requisitions separately from personal reject
   );
 });
 
-test("buildFollowUpDraft, daysSince, and buildTailoredCvHtml work safely", () => {
-  const tenDaysAgo = new Date(Date.now() - 10 * 86400000).toISOString();
-  assert.ok(daysSince(tenDaysAgo) >= 9 && daysSince(tenDaysAgo) <= 11);
+test("daysSince counts elapsed 24-hour periods and clamps invalid or future dates", t => {
+  t.mock.method(Date, "now", () => Date.parse("2026-03-15T00:00:00Z"));
+  for (const [input, expected] of [
+    ["", 0],
+    ["not-a-date", 0],
+    ["2026-03-16T00:00:00Z", 0],
+    ["2026-03-15T00:00:00Z", 0],
+    ["2026-03-08T00:00:00.001Z", 6],
+    ["2026-03-08T00:00:00Z", 7],
+    ["2026-03-01T00:00:00Z", 14],
+    ["2026-03-07T19:00:01-05:00", 6],
+    ["2026-03-08T05:30:00+05:30", 7],
+  ]) {
+    assert.equal(daysSince(input), expected, input);
+  }
+});
 
+test("normalizeCompany strips punctuation and standalone suffixes but keeps embedded letters", () => {
+  for (const name of ["Quill & Fern Ltd.", "QUILL-FERN, Inc.", "Quill.Fern PLC"]) {
+    assert.equal(normalizeCompany(name), "quillfern", name);
+  }
+  assert.equal(normalizeCompany("Quillfinch Inc"), "quillfinch");
+  assert.equal(normalizeCompany(""), "");
+});
+
+test("APPLIED_STATUSES includes closed applications and excludes queued roles", () => {
+  assert.ok(APPLIED_STATUSES.includes("Closed / On Hold"));
+  assert.ok(!APPLIED_STATUSES.includes("Ready to Apply"));
+});
+
+test("buildFollowUpDraft and buildTailoredCvHtml work safely", () => {
+  const tenDaysAgo = new Date(Date.now() - 10 * 86400000).toISOString();
   const profile = {
     fullName: "Sam <Taylor>",
     email: "sam@example.org",
