@@ -11,6 +11,26 @@
     "type": "git",
     "url": "https://github.com/sdhbyf2/local-jobagent.git"
   },
+  "bugs": {
+    "url": "https://github.com/sdhbyf2/local-jobagent/issues"
+  },
+  "keywords": [
+    "job-tracker",
+    "local-first",
+    "playwright",
+    "imap",
+    "smtp",
+    "resume",
+    "cv",
+    "ats",
+    "self-hosted",
+    "job-search",
+    "open-source",
+    "career"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "scripts/server.mjs",
   "bin": {
     "local-jobagent": "./scripts/cli.mjs"
@@ -23,6 +43,8 @@
     "extension/",
     ".env.example",
     "README.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
     "LICENSE",
     "TERMS_AND_DISCLAIMER.md",
     "PRIVACY.md",

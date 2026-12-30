@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { applicationValue } from "../scripts/playwright-apply.mjs";
 import { classifyEmailOutcome, detectActionNeeded } from "../scripts/gmail-sync.mjs";
 import { buildMimeEmail } from "../scripts/email-apply.mjs";
-import { daysSince, pickAnswerForQuestion, buildCalendarEventsIcs, classifyHiringSource } from "../scripts/copilot-helpers.mjs";
+import { daysSince, pickAnswerForQuestion, buildCalendarEventsIcs, classifyHiringSource, resolveDataDir } from "../scripts/copilot-helpers.mjs";
 import { parseReedNextData, parseNhsJobsHtml, parseRssOrAtom, extractUkCity, isUkSearch } from "../scripts/discover.mjs";
 import { runDoctor } from "../scripts/doctor.mjs";
 import {
@@ -759,5 +759,26 @@ test("portfolio URL autofills across common labels, renders in tailored CV, and 
   assert.match(ver, /^local-jobagent v\d+\.\d+\.\d+$/);
   const help = execFileSync(process.execPath, ["scripts/cli.mjs", "--help"], { encoding: "utf8" });
   assert.match(help, /--port <number>/);
+  assert.match(help, /--data-dir <dir>/);
   assert.match(help, /--doctor/);
+});
+
+test("resolveDataDir keeps git clones local and routes global/npx installs outside node_modules", () => {
+  assert.equal(resolveDataDir("/tmp/my-local-jobagent", {}), "/tmp/my-local-jobagent");
+  const custom = resolveDataDir("/tmp/my-local-jobagent", { JOBAGENT_DATA_DIR: "/tmp/custom-data" });
+  assert.equal(custom, path.resolve("/tmp/custom-data"));
+  const npxPath = path.join(os.tmpdir(), ".npm", "_npx", "abc", "node_modules", "local-jobagent");
+  assert.equal(resolveDataDir(npxPath, {}), path.join(os.homedir(), ".local-jobagent"));
+
+  // CLI --data-dir writes into the external directory and leaves the repo clean
+  const extDir = fs.mkdtempSync(path.join(os.tmpdir(), "lja-datadir-"));
+  try {
+    const out = execFileSync(process.execPath, ["scripts/cli.mjs", "--data-dir", extDir, "--doctor"], { encoding: "utf8" });
+    assert.match(out, /External user data directory active/);
+    assert.ok(fs.existsSync(path.join(extDir, "local_storage_records", "tailored_cvs")));
+    assert.ok(fs.existsSync(path.join(extDir, "cv")));
+    assert.ok(fs.existsSync(path.join(extDir, "config")));
+  } finally {
+    fs.rmSync(extDir, { recursive: true, force: true });
+  }
 });

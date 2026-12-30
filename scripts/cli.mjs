@@ -28,6 +28,8 @@ Usage:
 
 Options:
   --port <number>   Override dashboard port (default: 4456 or JOB_COPILOT_PORT)
+  --data-dir <dir>  Store profile, CVs, .env.local, and tracker in <dir>
+                    (defaults to repo folder for clones, ~/.local-jobagent for global/npx)
   --doctor          Run read-only preflight diagnostics (never prints secrets)
   -v, --version     Show version
   -h, --help        Show this help message
@@ -52,8 +54,16 @@ if (portIdx !== -1 && args[portIdx + 1]) {
   process.env.JOB_COPILOT_PORT = String(portVal);
 }
 
-const { ensureDirs } = await import("./copilot-helpers.mjs");
+const dataDirIdx = args.indexOf("--data-dir");
+if (dataDirIdx !== -1 && args[dataDirIdx + 1]) {
+  process.env.JOBAGENT_DATA_DIR = path.resolve(args[dataDirIdx + 1]);
+}
+
+const { DATA_DIR, ensureDirs } = await import("./copilot-helpers.mjs");
 ensureDirs();
+if (DATA_DIR !== ROOT_DIR && !args.includes("--doctor")) {
+  console.log(`Data directory: ${DATA_DIR}`);
+}
 
 if (args.includes("--doctor")) {
   const { runDoctor } = await import("./doctor.mjs");

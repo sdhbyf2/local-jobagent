@@ -10,6 +10,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import {
+  ROOT_DIR,
+  DATA_DIR,
   STORAGE_DIR,
   ENV_LOCAL_PATH,
   PROFILE_FILE,
@@ -128,6 +130,11 @@ export function runDoctor({ env = null, profile = null, aiPrefs = null } = {}) {
     fs.accessSync(STORAGE_DIR, fs.constants.W_OK);
     storageOk = true;
   } catch {}
+  checks.push({
+    name: "Data directory",
+    status: "ok",
+    detail: DATA_DIR === ROOT_DIR ? "Repository folder (local clone mode)" : "External user data directory active (keeps data safe across upgrades)",
+  });
   checks.push({
     name: "local_storage_records/",
     status: storageOk ? "ok" : "fail",

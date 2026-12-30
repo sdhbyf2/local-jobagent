@@ -175,13 +175,13 @@ Full matrix & caveats: [`JOB_BOARD_SUPPORT.md`](./JOB_BOARD_SUPPORT.md).
 | [`CALENDAR_SYNC_GUIDE.md`](./CALENDAR_SYNC_GUIDE.md) | Google Calendar API, CalDAV (iCloud/Fastmail/Nextcloud) &amp; live `.ics` feed |
 | [`AGENT_SETUP_GUIDE.md`](./AGENT_SETUP_GUIDE.md) · [`AGENTS.md`](./AGENTS.md) | Ready-to-paste prompts for Cursor, Claude Code, Codex, Copilot, Windsurf &amp; Antigravity |
 | [`SECURITY.md`](./SECURITY.md) · [`PRIVACY.md`](./PRIVACY.md) · [`TERMS_AND_DISCLAIMER.md`](./TERMS_AND_DISCLAIMER.md) | Local-first threat model, privacy notice &amp; "AS IS" legal disclaimer |
-| [`CONTRIBUTING.md`](./CONTRIBUTING.md) | How to add job boards, ATS selectors &amp; open pull requests |
+| [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) | How to add job boards, ATS selectors, open PRs &amp; community standards |
 
 ---
 
 ## Roadmap
 
-- [x] One-command local launcher (`scripts/cli.mjs` + `bin` entry), `start-windows.bat`, `start.command` &amp; `npm run build:release`
+- [x] One-command local launcher (`scripts/cli.mjs` + `bin` entry + `~/.local-jobagent` safe data dir), `start-windows.bat`, `start.command` &amp; `npm run build:release`
 - [x] Dismissible, zero-telemetry in-app GitHub star prompt
 - [ ] Publish to npm so `npx local-jobagent` works globally *(currently `"private": true`)*
 - [ ] Attach clean `git archive` release bundles on GitHub Releases for every tag

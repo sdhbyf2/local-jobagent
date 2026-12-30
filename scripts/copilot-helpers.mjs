@@ -4,6 +4,7 @@
  * @license MIT
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { webUrl } from "./web-safety.mjs";
@@ -11,16 +12,29 @@ import { webUrl } from "./web-safety.mjs";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 export const ROOT_DIR = path.resolve(__dirname, "..");
-export const STORAGE_DIR = path.join(ROOT_DIR, "local_storage_records");
+
+export function resolveDataDir(rootDir = ROOT_DIR, env = process.env) {
+  const explicit = String(env.JOBAGENT_DATA_DIR || "").trim();
+  if (explicit) return path.resolve(explicit);
+  // Global / npx installs live inside node_modules — keep user data outside the package cache.
+  if (/(?:^|[\\/])node_modules(?:[\\/]|$)/.test(rootDir)) {
+    return path.join(os.homedir(), ".local-jobagent");
+  }
+  return rootDir;
+}
+
+export const DATA_DIR = resolveDataDir();
+export const STORAGE_DIR = path.join(DATA_DIR, "local_storage_records");
 export const TAILORED_DIR = path.join(STORAGE_DIR, "tailored_cvs");
 export const BROWSER_PROFILE_DIR = path.join(STORAGE_DIR, "browser_profile");
 export const TRACKER_FILE = path.join(STORAGE_DIR, "job_applications.json");
 export const SENT_LOG_FILE = path.join(STORAGE_DIR, "sent_log.json");
 export const SEND_STATE_FILE = path.join(STORAGE_DIR, "send_state.json");
-export const PROFILE_FILE = path.join(ROOT_DIR, "config", "profile.json");
+export const PROFILE_FILE = path.join(DATA_DIR, "config", "profile.json");
 const PROFILE_EXAMPLE_FILE = path.join(ROOT_DIR, "config", "profile.example.json");
-export const AI_PREFS_FILE = path.join(ROOT_DIR, "config", "ai-preferences.json");
-export const ENV_LOCAL_PATH = path.join(ROOT_DIR, ".env.local");
+export const AI_PREFS_FILE = path.join(DATA_DIR, "config", "ai-preferences.json");
+export const ENV_LOCAL_PATH = path.join(DATA_DIR, ".env.local");
+export const CV_DIR = path.join(DATA_DIR, "cv");
 
 export const APPLIED_STATUSES = [
   "Applied",
@@ -35,7 +49,7 @@ export const APPLIED_STATUSES = [
 ];
 
 export function ensureDirs() {
-  for (const dir of [STORAGE_DIR, TAILORED_DIR, path.join(ROOT_DIR, "cv"), path.join(ROOT_DIR, "config")]) {
+  for (const dir of [STORAGE_DIR, TAILORED_DIR, CV_DIR, path.join(DATA_DIR, "config")]) {
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   }
 }
@@ -142,7 +156,7 @@ export function stripHtml(html = "") {
 export function getMasterCvPath(profile = loadProfile()) {
   const rel = profile?.cv?.masterFile || "";
   if (!rel) return "";
-  const full = path.isAbsolute(rel) ? rel : path.join(ROOT_DIR, rel);
+  const full = path.isAbsolute(rel) ? rel : path.join(DATA_DIR, rel);
   return /\.(pdf|docx)$/i.test(full) && fs.statSync(full, { throwIfNoEntry: false })?.isFile() ? full : "";
 }
 

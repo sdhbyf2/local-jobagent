@@ -187,7 +187,7 @@ function renderAppHtml(nonce) {
 </nav>
 <div class="container">
   <div id="star-banner" class="star-banner hide" role="status" aria-live="polite">
-    <span>Enjoying <strong>Local JobAgent</strong>? Everything runs locally at $0 &mdash; a GitHub star helps others find it.</span>
+    <span>Enjoying <strong>Local JobAgent</strong>? Everything runs locally at $0 &mdash; open an issue/PR to help grow it, or give it a GitHub star.</span>
     <span class="star-actions">
       <a class="btn primary" href="https://github.com/sdhbyf2/local-jobagent" target="_blank" rel="noopener noreferrer">&#9733; Star on GitHub</a>
       <button type="button" class="btn" id="star-dismiss">Dismiss</button>
