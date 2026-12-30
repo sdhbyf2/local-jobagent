@@ -67,7 +67,7 @@ if (DATA_DIR !== ROOT_DIR && !args.includes("--doctor")) {
 
 if (args.includes("--doctor")) {
   const { runDoctor } = await import("./doctor.mjs");
-  const report = runDoctor();
+  const report = await runDoctor();
   const icons = { ok: "[OK]  ", warn: "[WARN]", fail: "[FAIL]" };
   console.log("Local JobAgent Preflight Doctor (read-only, zero secrets printed)\n");
   for (const c of report.checks) {

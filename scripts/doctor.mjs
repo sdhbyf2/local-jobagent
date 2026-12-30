@@ -6,6 +6,7 @@
  * Read-only health check. NEVER prints API keys, App Passwords, emails, or personal data.
  */
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -28,7 +29,16 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 
-export function runDoctor({ env = null, profile = null, aiPrefs = null } = {}) {
+function probeLoopbackPort(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.once("error", (err) => resolve(err.code === "EADDRINUSE" ? "in-use" : "other"));
+    server.once("listening", () => server.close(() => resolve("free")));
+    server.listen(port, "127.0.0.1");
+  });
+}
+
+export async function runDoctor({ env = null, profile = null, aiPrefs = null } = {}) {
   if (!env) loadEnvLocal();
   const activeEnv = env || process.env;
   const activeProfile = profile || loadProfile();
@@ -97,6 +107,21 @@ export function runDoctor({ env = null, profile = null, aiPrefs = null } = {}) {
   const loopback = ["localhost","127.0.0.1","::1","[::1]"].includes(host);
   checks.push({ name:"Server binding", status:loopback || container ? "ok" : "warn", detail: container ? "Container mode. Publish the host port on loopback only." : loopback ? "Loopback access only" : "Non-loopback HOST is ignored outside the Docker setup" });
 
+  // 8) Dashboard port (read-only probe; a running server is not a failure)
+  const configuredPort = Number(activeEnv.JOB_COPILOT_PORT || 4456);
+  if (Number.isInteger(configuredPort) && configuredPort > 0 && configuredPort < 65536) {
+    const portState = await probeLoopbackPort(configuredPort);
+    if (portState === "in-use") {
+      checks.push({
+        name: "Dashboard port",
+        status: "warn",
+        detail: `127.0.0.1:${configuredPort} is already in use (the dashboard may already be running). If another app uses it, start with --port 4457 or set JOB_COPILOT_PORT=4457 in .env.local.`,
+      });
+    } else if (portState === "free") {
+      checks.push({ name: "Dashboard port", status: "ok", detail: `127.0.0.1:${configuredPort} is free` });
+    }
+  }
+
   const require = createRequire(import.meta.url);
   let bundledBrowser = "";
   try { bundledBrowser = require("playwright").chromium.executablePath(); } catch {}
@@ -152,7 +177,7 @@ export function runDoctor({ env = null, profile = null, aiPrefs = null } = {}) {
 }
 
 if (process.argv[1] === __filename) {
-  const report = runDoctor();
+  const report = await runDoctor();
   const icons = { ok: "[OK]  ", warn: "[WARN]", fail: "[FAIL]" };
   console.log("Local JobAgent Preflight Doctor (read-only, zero secrets printed)\n");
   for (const c of report.checks) {

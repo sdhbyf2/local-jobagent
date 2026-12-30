@@ -7,6 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { webUrl, publicAddresses } from "../scripts/web-safety.mjs";
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -519,10 +520,10 @@ test("discovers local blue-collar, trades, hospitality, retail, and care jobs vi
   assert.equal(rss[0].applyUrl, "https://example.org/jobs/elec-1");
 });
 
-test("runDoctor checks readiness and deprecated models without ever leaking secrets", () => {
+test("runDoctor checks readiness and deprecated models without ever leaking secrets", async () => {
   const secretKey = "FAKE_TEST_API_KEY_NEVER_PRINT_123456";
   const secretPass = "my-secret-app-password-xyz";
-  const report = runDoctor({
+  const report = await runDoctor({
     env: {
       HOST: "127.0.0.1",
       GMAIL_USER: "private@example.org",
@@ -548,6 +549,35 @@ test("runDoctor checks readiness and deprecated models without ever leaking secr
   const aiCheck = report.checks.find((c) => c.name === "AI routing");
   assert.equal(aiCheck.status, "warn");
   assert.match(aiCheck.detail, /gpt-4o-mini.*gpt-6-luna/i);
+});
+
+test("runDoctor warns with a fix hint when the configured dashboard port is occupied", async () => {
+  const occupied = net.createServer();
+  await new Promise((resolve, reject) => {
+    occupied.once("error", reject);
+    occupied.listen(0, "127.0.0.1", resolve);
+  });
+  const port = occupied.address().port;
+  try {
+    const report = await runDoctor({
+      env: { HOST: "127.0.0.1", JOB_COPILOT_PORT: String(port) },
+      profile: {
+        fullName: "Alex Example",
+        email: "alex@example.org",
+        preferences: { searchKeywords: ["warehouse"] },
+        answers: { summary: "Experienced warehouse operative." },
+      },
+      aiPrefs: {},
+    });
+    assert.equal(report.ok, true, "an occupied port is a warning, not a failure");
+    const portCheck = report.checks.find((c) => c.name === "Dashboard port");
+    assert.equal(portCheck?.status, "warn");
+    assert.match(portCheck.detail, new RegExp(`127\\.0\\.0\\.1:${port}`));
+    assert.match(portCheck.detail, /--port 4457/);
+    assert.match(portCheck.detail, /JOB_COPILOT_PORT=4457/);
+  } finally {
+    await new Promise((resolve) => occupied.close(resolve));
+  }
 });
 
 test("buildCalendarEventsIcs outputs valid RFC 5545 reminders with proper escaping", () => {
