@@ -10,7 +10,7 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { applicationValue } from "../scripts/playwright-apply.mjs";
 import { classifyEmailOutcome, detectActionNeeded } from "../scripts/gmail-sync.mjs";
 import { buildMimeEmail } from "../scripts/email-apply.mjs";
@@ -853,8 +853,17 @@ test("portfolio URL autofills across common labels, renders in tailored CV, and 
   assert.match(ver, /^local-jobagent v\d+\.\d+\.\d+$/);
   const help = execFileSync(process.execPath, ["scripts/cli.mjs", "--help"], { encoding: "utf8" });
   assert.match(help, /--port <number>/);
+  assert.match(help, /--open/);
   assert.match(help, /--data-dir <dir>/);
   assert.match(help, /--doctor/);
+});
+
+test("CLI rejects invalid ports before starting the dashboard", () => {
+  for (const port of ["abc", "99999", "0"]) {
+    const result = spawnSync(process.execPath, ["scripts/cli.mjs", "--port", port], { encoding: "utf8", timeout: 5000 });
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr.trim(), `Invalid --port value: ${port}`);
+  }
 });
 
 test("resolveDataDir keeps git clones local and routes global/npx installs outside node_modules", () => {

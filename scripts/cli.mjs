@@ -5,6 +5,7 @@
  * @license MIT
  */
 import fs from "node:fs";
+import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +29,7 @@ Usage:
 
 Options:
   --port <number>   Override dashboard port (default: 4456 or JOB_COPILOT_PORT)
+  --open            Open the dashboard in your default browser
   --data-dir <dir>  Store profile, CVs, .env.local, and tracker in <dir>
                     (defaults to repo folder for clones, ~/.local-jobagent for global/npx)
   --doctor          Run read-only preflight diagnostics (never prints secrets)
@@ -76,4 +78,20 @@ if (args.includes("--doctor")) {
   process.exit(report.ok ? 0 : 1);
 }
 
-await import("./server.mjs");
+const { server } = await import("./server.mjs");
+if (args.includes("--open")) {
+  function openDashboard() {
+    const { address, port } = server.address();
+    const host = address === "::1" ? "[::1]" : "127.0.0.1";
+    const url = `http://${host}:${port}`;
+    const command = process.platform === "win32" ? "cmd.exe" : process.platform === "darwin" ? "open" : "xdg-open";
+    const options = process.platform === "win32" ? ["/d", "/c", "start", url] : [url];
+    const browser = spawn(command, options, { shell: false, stdio: "ignore", windowsHide: true });
+    const warn = () => console.warn(`Could not open the browser. Visit ${url}`);
+    browser.once("error", warn);
+    browser.once("exit", code => { if (code !== 0) warn(); });
+    browser.unref();
+  }
+  if (server.listening) openDashboard();
+  else server.once("listening", openDashboard);
+}

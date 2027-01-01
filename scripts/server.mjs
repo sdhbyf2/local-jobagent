@@ -1659,7 +1659,7 @@ async function handleRequest(req, res) {
   res.end("Not found");
 }
 
-const server = http.createServer((req, res) => {
+export const server = http.createServer((req, res) => {
   handleRequest(req, res).catch(error => {
     if (res.headersSent) { res.end(); return; }
     res.writeHead(error instanceof SyntaxError ? 400 : 500, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
