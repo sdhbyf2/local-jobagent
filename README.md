@@ -1,7 +1,7 @@
 # Local JobAgent
 
 [![CI](https://github.com/sdhbyf2/local-jobagent/actions/workflows/ci.yml/badge.svg)](https://github.com/sdhbyf2/local-jobagent/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-v1.4.12-c9b58d.svg)](https://github.com/sdhbyf2/local-jobagent/releases)
+[![Version](https://img.shields.io/badge/version-v1.4.13-c9b58d.svg)](https://github.com/sdhbyf2/local-jobagent/releases)
 [![Stars](https://img.shields.io/github/stars/sdhbyf2/local-jobagent?style=social)](https://github.com/sdhbyf2/local-jobagent/stargazers)
 [![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Local-First](https://img.shields.io/badge/Local--First-%240%20Cost-22c55e.svg)](#why-local-jobagent)
@@ -15,7 +15,7 @@ Works for **any profession** (engineering, operations, finance, healthcare, desi
 
 ![Local JobAgent — Live Walkthrough (fictional sample data)](./docs/demo.gif)
 
-<sub><em>Walkthrough recorded on v1.3.2 with fictional sample data. v1.4.12 adds portable JSON tracker backups with preview-first import, `doctor` port-in-use checks, safe `~/.local-jobagent` global/npx storage, and expanded offline test coverage.</em> If this saves you time, please <a href="https://github.com/sdhbyf2/local-jobagent"><strong>star the repo</strong></a> so more job seekers find it.</sub>
+<sub><em>Walkthrough recorded on v1.3.2 with fictional sample data. v1.4.13 adds MIME email hardening, Italian outcome classification, the CLI `--open` flag, optional OAuth `state`, `Remote (Worldwide)` matching, and expanded offline tests (56 passing).</em> If this saves you time, please <a href="https://github.com/sdhbyf2/local-jobagent"><strong>star the repo</strong></a> so more job seekers find it.</sub>
 
 ---
 
@@ -195,7 +195,7 @@ Full matrix & caveats: [`JOB_BOARD_SUPPORT.md`](./JOB_BOARD_SUPPORT.md).
 - [ ] Publish to npm so `npx local-jobagent` works globally *(currently `"private": true`)*
 - [ ] Attach clean `git archive` release bundles on GitHub Releases for every tag
 - [ ] More native regional job-board connectors (India, EU, US)
-- [ ] Re-record `docs/demo.gif` on the latest v1.4.12 UI
+- [ ] Re-record `docs/demo.gif` on the latest v1.4.13 UI
 
 ---
 

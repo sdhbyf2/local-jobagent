@@ -2,6 +2,22 @@
 
 Notable changes to **Local JobAgent**. Dates are in UTC (`YYYY-MM-DD`).
 
+## [v1.4.13] - 2027-01-01
+
+### Fixed
+- **Hardened `buildMimeEmail()`** to RFC 2047 encode non-ASCII display names, truncate CR/LF in `From`/`To` headers instead of concatenating, and normalize attachment filenames with basename stripping, ASCII fallback, and RFC 2231 `filename*` (#40) — thanks **@APplays-dev**!
+
+### Added
+- **Italian email outcome classification** with sentence-level receipt and conditional guards so informational emails do not flip active applications (#39) — thanks **@Enrilefty**!
+- **`--open` CLI flag** to open the dashboard in your default browser after binding (non-fatal warning if launching fails), plus invalid `--port` CLI tests (#38) — thanks **@Michelle632**!
+- **Optional OAuth `state` parameter** support in `buildGoogleAuthUrl()` while keeping the existing two-argument URL unchanged (#34) — thanks **@Michelle632**!
+- **`Remote (Worldwide)` & `Remote - Worldwide` parsing** in `isIndiaEligible()` while keeping plain `Remote` and exclusions blocked (#35) — thanks **@Michelle632**!
+
+### Tests
+- Direct offline unit tests for `scripts/portal-policy.mjs` covering Greenhouse/Ashby/Lever/lookalike/unsafe URLs, `manualJobBoard()`, and `isAshbyFormRead()` (#36) — thanks **@sar-kaar**!
+- Offline tests for nested/malformed JSON in `extractJsonBlock()` and fictional non-tech roles in `buildDeterministicPrep()` (#37) — thanks **@Michelle632**!
+- Offline `buildMimeEmail()` edge-case test suite in `tests/email-apply.test.mjs` (#40) — thanks **@APplays-dev**!
+
 ## [v1.4.12] - 2026-12-30
 
 ### Added
