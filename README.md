@@ -113,6 +113,7 @@ Full matrix & caveats: [`JOB_BOARD_SUPPORT.md`](./JOB_BOARD_SUPPORT.md).
    - Copy `.env.example` to `.env.local`.
    - Enable Google **2-Step Verification**, create a **16-character App Password** at `myaccount.google.com/apppasswords` (no spaces), and set `GMAIL_USER` + `GMAIL_APP_PASSWORD` (SMTP requires implicit TLS, typically port `465`; Outlook.com OAuth2 is unsupported).
    - Verify safely (read-only): `npm run sync-emails:dry`.
+   - Italian messages can mark an application as received, declined, closed, or invited to interview. A conditional mention of a possible interview alone does not count as an invitation.
 3. **India-only &amp; CTC:** In **My Profile**, set an Indian city, country-code phone, `Current CTC` / `Expected CTC` (with currency &amp; period, e.g. `INR 18 LPA`), and check **India-only discovery**.
 
 </details>

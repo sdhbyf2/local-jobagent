@@ -342,6 +342,26 @@ export function detectActionNeeded(subject = "", body = "", from = "") {
   return null;
 }
 
+// A conditional mention of a colloquio is common in application receipts.
+function italianOutcome(text) {
+  if (!/\b(?:candidatura|posizione|selezione|colloquio)\b/i.test(text)) return null;
+  const lines = text.normalize("NFC").split(/(?<=[.!?])\s+|\n\s*\n|\|/)
+    .map(s => s.replace(/\s+/g, " ").trim()).filter(s => !s.endsWith("?"));
+  const sentences = lines.filter(s => !/\b(?:se|qualora|nel caso in cui)\b/i.test(s));
+  const afterInterview = sentences.some(s => /\b(?:dopo il|a seguito del) (?:nostro )?colloquio\b/i.test(s));
+  const rules = [
+    ["Closed / On Hold", /\b(?:la posizione è stata (?:già )?(?:coperta|chiusa)|la selezione è stata chiusa)\b/i],
+    [afterInterview ? "Interview Lost" : "Not Selected", /\b(?:la (?:tua|sua) candidatura non è stata selezionata|(?:abbiamo deciso di non (?:procedere|proseguire)|non (?:procederemo|proseguiremo)) con la (?:tua|sua) candidatura)\b/i],
+    ["Interview", /(?<!\bnon )\b(?:(?:(?:ti|la) invitiamo|vorremmo invitar(?:ti|la)) (?:ad? un|a sostenere un) colloquio|(?:ti|le) confermiamo il colloquio)\b/i],
+  ];
+  for (const [kind, pattern] of rules) {
+    const sentence = sentences.find(s => pattern.test(s));
+    if (sentence) return { kind, reason: sentence.slice(0, 220) };
+  }
+  const receipt = lines.find(s => /^(?:abbiamo ricevuto la (?:tua|sua) candidatura|grazie per la (?:tua|sua) candidatura|candidatura ricevuta)\b/i.test(s));
+  return receipt ? { kind: "Confirmation", reason: "Application received — awaiting recruiter response" } : null;
+}
+
 export function classifyEmailOutcome(subject = "", body = "", from = "", rawPayload = "") {
   const text = `${subject}\n${body}`;
   const subj = String(subject || "");
@@ -381,6 +401,8 @@ export function classifyEmailOutcome(subject = "", body = "", from = "", rawPayl
   if (/\b(?:pleased to offer|formal offer|job offer|offer of employment|offer letter|excited to extend an offer)\b/i.test(text) && !/\bunfortunately\b/i.test(text)) {
     return { kind: "Offer", reason: pickSentence(/offer/i) || subj.slice(0, 140) };
   }
+  const italian = italianOutcome(`${subj}\n\n${body}`);
+  if (italian && italian.kind !== "Confirmation") return italian;
   if (
     /\b(?:thank(?:s| you) for applying|application (?:has been |was )?(?:received|submitted)|we have received your application|application confirmation|we've received your application|successfully applied)\b/i.test(text) &&
     !/\bregret to inform|not be moving forward|will not be progressing|won't be proceeding|wont be proceeding|not be advancing|will not be advancing|decided not to proceed|decided not to move forward|decided not to take your application|decided to move forward with other|resume was not selected|not selected for the next stage|not an ideal fit|isn't an ideal fit|not shortlisted|unable to shortlist|position has been filled|role has been filled|pursuing other candidates|other candidates who are a closer match|unsuccessful|not interested|unable to sponsor|not able to sponsor|unfortunately\b/i.test(text)
@@ -407,7 +429,7 @@ export function classifyEmailOutcome(subject = "", body = "", from = "", rawPayl
   if (/\b(?:hackerrank|codility|codesignal|take[-\s]?home|technical assessment|cognitive assessment|coding challenge|online assessment|skills assessment|complete an assessment|ai interview)\b/i.test(text) && !/\bthank(?:s| you) for applying\b/i.test(subj)) {
     return { kind: "Assessment", reason: pickSentence(/assessment|challenge|take[-\s]?home|test|interview/i) || subj.slice(0, 140) };
   }
-  return { kind: "ignore", reason: "" };
+  return italian || { kind: "ignore", reason: "" };
 }
 
 function matchEmailToJobs(msg, allJobs, sentByJobId, isBounce = false) {

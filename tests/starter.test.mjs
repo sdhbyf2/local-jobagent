@@ -190,6 +190,44 @@ test("classifies extra English and non-English rejection emails", () => {
   }
 });
 
+test("classifies Italian application outcomes from the deciding sentence", () => {
+  const cases = [
+    ["La tua candidatura non è stata selezionata.", "Not Selected"],
+    ["Abbiamo deciso di non proseguire con la Sua candidatura.", "Not Selected"],
+    ["Dopo il nostro colloquio, non procederemo con la tua candidatura.", "Interview Lost"],
+    ["La posizione è stata già coperta.", "Closed / On Hold"],
+    ["La selezione è stata chiusa.", "Closed / On Hold"],
+    ["Ti invitiamo a un colloquio conoscitivo.", "Interview"],
+    ["La invitiamo ad un colloquio.", "Interview"],
+    ["Vorremmo invitarLa a sostenere un colloquio.", "Interview"],
+  ];
+  for (const [decision, kind] of cases) {
+    const result = classifyEmailOutcome("Aggiornamento", "Grazie per la tua candidatura. " + decision);
+    assert.equal(result.kind, kind, decision);
+    assert.equal(result.reason, decision);
+  }
+  assert.equal(classifyEmailOutcome("Conferma", "Le confermiamo il colloquio di venerdì.").kind, "Interview");
+  assert.equal(classifyEmailOutcome("Esito", "La sua candidatura\nnon è stata selezionata.").kind, "Not Selected");
+});
+
+test("Italian receipts and conditional instructions do not decide the application", () => {
+  const receipt = "Abbiamo ricevuto la tua candidatura.";
+  for (const note of [
+    "Se il profilo sarà in linea, ti inviteremo a un colloquio.",
+    "Se la posizione è stata coperta, questo annuncio verrà rimosso.",
+    "Se la tua candidatura non è stata selezionata, puoi riprovare.",
+    "Purtroppo non possiamo rispondere a tutte le richieste.",
+  ]) {
+    assert.equal(classifyEmailOutcome("Ricevuta", receipt + " " + note).kind, "Confirmation", note);
+  }
+  assert.equal(classifyEmailOutcome("Candidatura ricevuta").kind, "Confirmation");
+  assert.equal(classifyEmailOutcome("", "Abbiamo ricevuto la tua candidatura e se il profilo è in linea ti contatteremo.").kind, "Confirmation");
+  assert.equal(classifyEmailOutcome("", "Non ti invitiamo a un colloquio.").kind, "ignore");
+  assert.equal(classifyEmailOutcome("Guida", "Come prepararsi a un colloquio?").kind, "ignore");
+  assert.equal(classifyEmailOutcome("Aggiornamento", "La posizione non è stata coperta.").kind, "ignore");
+  assert.equal(classifyEmailOutcome("Application received", "Grazie per la tua candidatura.").kind, "Confirmation");
+});
+
 test("classifies closed and on-hold requisitions separately from personal rejections", () => {
   assert.equal(
     classifyEmailOutcome("Position update", "This requisition has been closed by the hiring team.", "jobs@example.com").kind,
