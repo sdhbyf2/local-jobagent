@@ -28,6 +28,28 @@ function encodeHeader(value = "") {
   return `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`;
 }
 
+function encodeAddressHeader(value = "") {
+  // Drop CR/LF and anything after it: a header value is one line only.
+  const cleaned = String(value || "").replace(/[\r\n][\s\S]*$/, "").trim();
+  if (/^[\x20-\x7E]*$/.test(cleaned)) return cleaned;
+  // RFC 2047 encoded-words are valid in a display name, never inside an address.
+  return cleaned.replace(
+    /(^|,\s*)(?:"([^"]*)"|([^<,]*?))\s*<([^>]+)>/g,
+    (_match, lead, quoted, bare, addr) => {
+      const name = String(quoted ?? bare ?? "").trim();
+      return name ? `${lead}${encodeHeader(name)} <${addr}>` : `${lead}<${addr}>`;
+    },
+  );
+}
+
+function attachmentNameParams(name) {
+  const asciiFallback = name.replace(/[^\x20-\x7E]/g, "_").replace(/[\\"]/g, "_");
+  if (asciiFallback === name) return { plain: `"${name}"`, extended: "" };
+  // RFC 2231 continuation for non-ASCII names; keep an ASCII fallback for older clients.
+  const encoded = encodeURIComponent(name).replace(/['()*]/g, ch => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+  return { plain: `"${asciiFallback}"`, extended: `; filename*=UTF-8''${encoded}` };
+}
+
 function wrapBase64(buf) {
   return buf.toString("base64").replace(/.{1,76}/g, "$&\r\n").trim();
 }
@@ -39,8 +61,8 @@ function readMailAttachment(file) {
 
 export function buildMimeEmail({ from, to, subject, body, attachmentPath, attachmentFilename, attachmentBytes }) {
   const boundary = `=_jc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-  const safeFrom = String(from || "").replace(/[\r\n]+/g, "").trim();
-  const safeTo = String(to || "").replace(/[\r\n]+/g, "").trim();
+  const safeFrom = encodeAddressHeader(from);
+  const safeTo = encodeAddressHeader(to);
   const headers = [
     `From: ${safeFrom}`,
     `To: ${safeTo}`,
@@ -61,10 +83,13 @@ export function buildMimeEmail({ from, to, subject, body, attachmentPath, attach
 
   const fileBuf = attachmentBytes || readMailAttachment(attachmentPath);
   const mimeType = /\.docx$/i.test(attachmentPath) ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/pdf";
-  const safeName = String(attachmentFilename || path.basename(attachmentPath)).replace(/["\r\n]/g, "_");
+  const rawName = String(attachmentFilename || (attachmentPath ? path.basename(attachmentPath) : "") || "attachment");
+  // Keep only the final path segment; never let a filename carry directories or quotes.
+  const safeName = rawName.replace(/\\/g, "/").split("/").pop().replace(/["\r\n\0]/g, "_").trim() || "attachment";
+  const nameParams = attachmentNameParams(safeName);
   const attachPart = [
-    `Content-Type: ${mimeType}; name="${safeName}"`,
-    `Content-Disposition: attachment; filename="${safeName}"`,
+    `Content-Type: ${mimeType}; name=${nameParams.plain}`,
+    `Content-Disposition: attachment; filename=${nameParams.plain}${nameParams.extended}`,
     `Content-Transfer-Encoding: base64`,
     ``,
     wrapBase64(fileBuf),
