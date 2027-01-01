@@ -318,6 +318,42 @@ test("universal AI helpers, fallback order, and anti-hallucination guardrail wor
   assert.match(prep.screeningAnswers[0].answer, /Project Lead at Acme/);
 });
 
+test("extractJsonBlock reads nested objects and rejects incomplete or malformed output", () => {
+  const plan = { summary: "Reviewed {orders}", details: { tasks: ["Count stock"] } };
+  const json = JSON.stringify(plan);
+  for (const text of [json, "```json\n" + json + "\n```", "Here is the plan:\n" + json + "\nDone."]) {
+    assert.deepEqual(extractJsonBlock(text), plan);
+  }
+  for (const text of ["", "No plan", '{"summary":}', json.slice(0, -1)]) {
+    assert.equal(extractJsonBlock(text), null);
+  }
+});
+
+test("deterministic prep uses the role and company without leaking profile prompts", () => {
+  const answers = {
+    motivation: "I want to work as a {role} at {company}.",
+    recentProjectOrAchievement: "Improved shift handovers.",
+    stakeholderExample: "Replace with your own example.",
+  };
+  for (const [title, company] of [
+    ["Warehouse Associate", "Example Depot"],
+    ["Clinic Coordinator", "Example Health"],
+    ["Retail Assistant", "Example Market"],
+    ["Accounts Clerk", "Example Finance"],
+  ]) {
+    const prep = buildDeterministicPrep({ title, company }, { answers });
+    const [interest, achievement, teamwork] = prep.screeningAnswers;
+    assert.ok(interest.question.includes(title) && interest.question.includes(company));
+    assert.equal(interest.answer, `I want to work as a ${title} at ${company}.`);
+    assert.equal(achievement.answer, answers.recentProjectOrAchievement);
+    assert.equal(teamwork.answer, "");
+    assert.ok(prep.interviewPrep.some(line => line.includes(company)));
+    for (const text of [...prep.interviewPrep, ...prep.screeningAnswers.flatMap(a => [a.question, a.answer])]) {
+      assert.doesNotMatch(text, /\{role\}|\{company\}|undefined|replace with/i);
+    }
+  }
+});
+
 test("custom provider order, fast/strong model tiers, and HTTP 429 fallback work", async () => {
   const env = {
     AI_PROVIDER_ORDER: "groq,gemini,ollama",
